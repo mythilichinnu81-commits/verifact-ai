@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeriFact AI — Fake News Detection</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      border-radius: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+    .hero-badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+    }
+    .custom-textarea {
+      background: rgba(15, 23, 42, 0.8) !important;
+      border: 1.5px solid rgba(148, 163, 184, 0.25) !important;
+      color: #f1f5f9 !important;
+      border-radius: 14px !important;
+      padding: 16px !important;
+      font-size: 0.98rem;
+      resize: none;
+      transition: all 0.2s ease;
+    }
+    .custom-textarea:focus {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.15) !important;
+    }
+    .custom-textarea::placeholder {
+      color: #64748b;
+    }
+    .btn-gradient {
+      background: linear-gradient(90deg, #2563eb, #06b6d4);
+      border: none;
+      border-radius: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-gradient:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(6, 182, 212, 0.5);
+    }
+    .sample-chip {
+      background: rgba(51, 65, 85, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: #cbd5e1;
+      font-size: 0.8rem;
+      border-radius: 999px;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .sample-chip:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+    .result-banner-fake {
+      background: linear-gradient(135deg, rgba(220, 38, 38, 0.25), rgba(153, 27, 27, 0.4));
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      border-radius: 16px;
+    }
+    .result-banner-real {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(6, 95, 70, 0.4));
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      border-radius: 16px;
+    }
+    .history-item {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 12px;
+      transition: transform 0.15s;
+    }
+    .history-item:hover {
+      transform: translateX(4px);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    const API_BASE = "/api";
+
+    const SAMPLE_NEWS = [
+      {
+        tag: "Fake Sample 1",
+        text: "Free smartphones distributed to everyone who forwards this message ten times before midnight!"
+      },
+      {
+        tag: "Fake Sample 2",
+        text: "Shocking truth doctors do not want you to know: drinking magic lemon water cures all diseases in 24 hours."
+      },
+      {
+        tag: "Real Sample 1",
+        text: "Government announces new education policy and merit scholarship scheme for undergraduate students."
+      },
+      {
+        tag: "Real Sample 2",
+        text: "Reserve Bank updates digital payment security guidelines for commercial banks across the country."
+      }
+    ];
+
+    function App() {
+      const [newsText, setNewsText] = useState("");
+      const [result, setResult] = useState(null);
+      const [history, setHistory] = useState([]);
+      const [loading, setLoading] = useState(false);
+
+      const fetchHistory = async () => {
+        try {
+          const res = await fetch(`${API_BASE}/history`);
+          const data = await res.json();
+          setHistory(data);
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      useEffect(() => { fetchHistory(); }, []);
+
+      const handleAnalyze = async (e) => {
+        e.preventDefault();
+        if (!newsText.trim()) return;
+        setLoading(true);
+        try {
+          const res = await fetch(`${API_BASE}/predict`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ newsText })
+          });
+          const data = await res.json();
+          setResult(data);
+          fetchHistory();
+        } catch (err) {
+          alert("Backend server start aagiruka nu check pannunga (node server.js)!");
+        }
+        setLoading(false);
+      };
+
+      const handleDownloadPDF = async () => {
+        const res = await fetch(`${API_BASE}/download-pdf`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(result)
+        });
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${result.reportId}.pdf`;
+        link.click();
+      };
+
+      const wordCount = newsText.trim() ? newsText.trim().split(/\s+/).length : 0;
+
+      return (
+        <div className="pb-5">
+          {/* Top Navbar */}
+          <nav className="border-bottom border-secondary border-opacity-25 py-3 px-4 mb-4" style={{ background: "rgba(15, 23, 42, 0.9)" }}>
+            <div className="container d-flex justify-content-between align-items-center" style={{ maxWidth: "850px" }}>
+              <div className="d-flex align-items-center gap-2">
+                <span style={{ fontSize: "1.5rem" }}>🛡️</span>
+                <span className="fw-bold fs-5 text-white">VeriFact <span className="text-info">AI</span></span>
+              </div>
+              <span className="badge hero-badge px-3 py-2 rounded-pill">MERN + NLP ENGINE</span>
+            </div>
+          </nav>
+
+          <div className="container" style={{ maxWidth: "820px" }}>
+            {/* Header Section */}
+            <div className="text-center mb-4">
+              <h2 className="fw-bold mb-2">Fake News Credibility Analyzer</h2>
+              <p className="text-secondary mb-0">
+                Verify headlines, viral forwards, and articles using Naive Bayes NLP classification & QR-verified PDF reporting.
+              </p>
+            </div>
+
+            {!result ? (
+              <div className="glass-card p-4 p-md-5">
+                {/* Quick Test Sample Pills */}
+                <div className="mb-3">
+                  <small className="text-secondary d-block mb-2 fw-semibold">⚡ Quick Test Samples (Click to fill):</small>
+                  <div className="d-flex flex-wrap gap-2">
+                    {SAMPLE_NEWS.map((sample, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        className="sample-chip"
+                        onClick={() => setNewsText(sample.text)}
+                      >
+                        {sample.tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <form onSubmit={handleAnalyze}>
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <label className="form-label fw-semibold text-light mb-0">Article or Headline Content</label>
+                    {newsText && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-link text-danger text-decoration-none p-0"
+                        onClick={() => setNewsText("")}
+                      >
+                        Clear Text
+                      </button>
+                    )}
+                  </div>
+
+                  <textarea
+                    className="form-control custom-textarea mb-2"
+                    rows="5"
+                    placeholder="Paste suspicious WhatsApp forward, social media post, or news headline here..."
+                    value={newsText}
+                    onChange={(e) => setNewsText(e.target.value)}
+                    required
+                  />
+
+                  <div className="d-flex justify-content-between text-secondary small mb-4">
+                    <span>Words: <strong className="text-light">{wordCount}</strong></span>
+                    <span>Characters: <strong className="text-light">{newsText.length}</strong></span>
+                  </div>
+
+                  <button type="submit" className="btn btn-primary btn-gradient w-100 py-3 fs-6 text-white" disabled={loading}>
+                    {loading ? (
+                      <span>⏳ Analyzing Linguistic Patterns...</span>
+                    ) : (
+                      <span>🔍 ANALYZE CREDIBILITY</span>
+                    )}
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="glass-card p-4 p-md-5">
+                {/* Result Status Banner */}
+                <div className={`p-4 mb-4 text-center ${result.label === "FAKE" ? "result-banner-fake" : "result-banner-real"}`}>
+                  <div style={{ fontSize: "2.5rem" }} className="mb-1">
+                    {result.label === "FAKE" ? "🚨" : "✅"}
+                  </div>
+                  <h3 className={`fw-bold mb-1 ${result.label === "FAKE" ? "text-danger" : "text-success"}`}>
+                    {result.label === "FAKE" ? "LIKELY FAKE / MISLEADING" : "LIKELY AUTHENTIC / REAL"}
+                  </h3>
+                  <p className="text-light mb-3 opacity-75">
+                    NLP Confidence Score: <strong>{result.confidence}%</strong>
+                  </p>
+
+                  {/* Confidence Progress Bar */}
+                  <div className="progress mx-auto" style={{ height: "10px", maxWidth: "400px", background: "rgba(15,23,42,0.7)" }}>
+                    <div
+                      className={`progress-bar ${result.label === "FAKE" ? "bg-danger" : "bg-success"}`}
+                      style={{ width: `${result.confidence}%` }}
+                    ></div>
+                  </div>
+                </div>
+
+                {/* Analyzed Text Box */}
+                <div className="mb-4">
+                  <small className="text-secondary text-uppercase fw-bold d-block mb-2">Submitted Content</small>
+                  <div className="p-3 rounded-3" style={{ background: "rgba(15, 23, 42, 0.75)", border: "1px solid rgba(148,163,184,0.15)" }}>
+                    "{result.newsText}"
+                  </div>
+                </div>
+
+                {/* Metadata Badges */}
+                <div className="row g-3 mb-4 text-center">
+                  <div className="col-4">
+                    <div className="p-2 rounded-3" style={{ background: "rgba(15, 23, 42, 0.6)" }}>
+                      <small className="text-secondary d-block">Report ID</small>
+                      <span className="fw-semibold small text-info">{result.reportId}</span>
+                    </div>
+                  </div>
+                  <div className="col-4">
+                    <div className="p-2 rounded-3" style={{ background: "rgba(15, 23, 42, 0.6)" }}>
+                      <small className="text-secondary d-block">Model</small>
+                      <span className="fw-semibold small">Naive Bayes NLP</span>
+                    </div>
+                  </div>
+                  <div className="col-4">
+                    <div className="p-2 rounded-3" style={{ background: "rgba(15, 23, 42, 0.6)" }}>
+                      <small className="text-secondary d-block">Verification</small>
+                      <span className="fw-semibold small text-success">QR Embedded</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="row g-3">
+                  <div className="col-md-6">
+                    <button onClick={handleDownloadPDF} className="btn btn-success w-100 fw-bold py-3 rounded-3">
+                      📄 DOWNLOAD QR PDF REPORT
+                    </button>
+                  </div>
+                  <div className="col-md-6">
+                    <button onClick={() => { setResult(null); setNewsText(""); }} className="btn btn-outline-info w-100 fw-bold py-3 rounded-3">
+                      🔄 CHECK ANOTHER NEWS
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Verification History */}
+            {history.length > 0 && (
+              <div className="glass-card p-4 mt-4">
+                <div className="d-flex justify-content-between align-items-center mb-3">
+                  <h6 className="fw-bold mb-0 text-light">🕒 Recent Verification Logs</h6>
+                  <span className="badge bg-secondary bg-opacity-25 text-secondary">{history.length} Checked</span>
+                </div>
+                <div className="d-flex flex-column gap-2">
+                  {history.map((item) => (
+                    <div key={item._id} className="history-item p-3 d-flex justify-content-between align-items-center gap-3">
+                      <span className="text-truncate text-light small" style={{ maxWidth: "560px" }}>{item.newsText}</span>
+                      <span className={`badge rounded-pill px-3 py-2 ${item.label === "FAKE" ? "bg-danger" : "bg-success"}`}>
+                        {item.label} • {item.confidence}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
